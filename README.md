@@ -98,4 +98,4 @@ Mike's hire post said *"make things work, not perfect architecture diagrams — 
 - Steps stream over WebSocket because users won't wait 90 seconds for a "Parse complete" toast.
 - Refinement is a separate concern from the initial parse — refinements compose on top of the workflow graph rather than triggering a re-parse.
 
-— Sam (sameer.mavle@gmail.com · github.com/SamSon1402)
+— Sam ( · github.com/SamSon1402)
