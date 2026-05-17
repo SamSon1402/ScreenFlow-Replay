@@ -1,0 +1,1544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScreenFlow-Replay — Recording-to-Workflow Parser | Rivulo</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #06b6d4;
+            --primary-glow: rgba(6, 182, 212, 0.4);
+            --secondary: #6366f1;
+            --accent: #d946ef;
+            --warning: #f59e0b;
+            --success: #10b981;
+            --danger: #ef4444;
+            --bg-dark: #020617;
+            --bg-card: #0f172a;
+            --bg-elevated: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border: #334155;
+            --rivulo-gradient: linear-gradient(135deg, #06b6d4 0%, #6366f1 50%, #d946ef 100%);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Sora', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            background-image:
+                radial-gradient(ellipse at 0% 100%, rgba(6, 182, 212, 0.12) 0%, transparent 50%),
+                radial-gradient(ellipse at 100% 0%, rgba(99, 102, 241, 0.10) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(217, 70, 239, 0.04) 0%, transparent 70%);
+        }
+
+        .header {
+            background: linear-gradient(180deg, rgba(6, 182, 212, 0.06) 0%, transparent 100%);
+            border-bottom: 1px solid var(--border);
+            padding: 0.75rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+        }
+
+        .header-content {
+            max-width: 1800px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo { display: flex; align-items: center; gap: 0.75rem; }
+
+        .logo-icon {
+            width: 46px;
+            height: 46px;
+            background: var(--rivulo-gradient);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            position: relative;
+        }
+
+        .logo-icon::after {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            background: var(--rivulo-gradient);
+            border-radius: 14px;
+            z-index: -1;
+            opacity: 0.5;
+            filter: blur(8px);
+        }
+
+        .logo-text {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: var(--rivulo-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-subtitle {
+            font-size: 0.6rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            font-weight: 500;
+        }
+
+        .header-badges { display: flex; gap: 0.4rem; }
+
+        .badge {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 0.35rem 0.7rem;
+            border-radius: 6px;
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            font-family: 'Fira Code', monospace;
+        }
+
+        .badge.live {
+            background: rgba(6, 182, 212, 0.15);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .badge.live::before {
+            content: '';
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            background: var(--primary);
+            border-radius: 50%;
+            margin-right: 5px;
+            animation: livePulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes livePulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 var(--primary-glow); }
+            50% { opacity: 0.6; box-shadow: 0 0 0 8px transparent; }
+        }
+
+        .main { max-width: 1800px; margin: 0 auto; padding: 1.5rem 2rem; }
+
+        .hero { text-align: center; margin-bottom: 1.5rem; }
+
+        .hero h1 {
+            font-size: 2.4rem;
+            font-weight: 800;
+            margin-bottom: 0.4rem;
+            background: var(--rivulo-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p { color: var(--text-secondary); font-size: 1rem; }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: 1fr 440px;
+            gap: 1.25rem;
+        }
+
+        @media (max-width: 1300px) {
+            .workspace { grid-template-columns: 1fr; }
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: linear-gradient(180deg, rgba(30, 41, 59, 0.6) 0%, transparent 100%);
+        }
+
+        .card-title {
+            font-size: 0.9rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .card-body { padding: 1.25rem; }
+
+        /* Browser viewport simulator */
+        .browser-window {
+            position: relative;
+            background: #fff;
+            border-radius: 12px;
+            overflow: hidden;
+            aspect-ratio: 16/9;
+            margin-bottom: 1rem;
+            border: 1px solid var(--border);
+        }
+
+        .browser-chrome {
+            background: #f1f5f9;
+            padding: 0.5rem 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .browser-dots { display: flex; gap: 0.3rem; }
+        .browser-dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background: #cbd5e1;
+        }
+        .browser-dot.red { background: #ef4444; }
+        .browser-dot.yellow { background: #f59e0b; }
+        .browser-dot.green { background: #10b981; }
+
+        .browser-url {
+            flex: 1;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 0.25rem 0.75rem;
+            font-size: 0.7rem;
+            color: #475569;
+            font-family: 'Fira Code', monospace;
+        }
+
+        .browser-content {
+            position: relative;
+            height: calc(100% - 36px);
+            background: #fff;
+            padding: 1.25rem;
+            overflow: hidden;
+        }
+
+        .portal-header {
+            font-family: 'Sora', sans-serif;
+            color: #0f172a;
+            font-size: 1.05rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        .portal-subheader {
+            color: #64748b;
+            font-size: 0.7rem;
+            margin-bottom: 1rem;
+        }
+
+        .form-group { margin-bottom: 0.75rem; }
+        .form-label {
+            display: block;
+            font-size: 0.7rem;
+            color: #475569;
+            margin-bottom: 0.25rem;
+            font-weight: 500;
+        }
+        .form-input {
+            width: 100%;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            background: #fff;
+            color: #0f172a;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.75rem;
+            transition: all 0.2s;
+        }
+        .form-input.filled {
+            border-color: var(--primary);
+            background: #f0fdfa;
+        }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+        .form-btn {
+            padding: 0.55rem 1rem;
+            background: #0ea5e9;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .form-btn.highlight {
+            box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.4);
+            transform: scale(1.02);
+        }
+
+        .cursor-pointer {
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            pointer-events: none;
+            z-index: 50;
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            filter: drop-shadow(0 2px 6px rgba(6, 182, 212, 0.6));
+        }
+
+        .cursor-pointer svg {
+            width: 100%;
+            height: 100%;
+            fill: var(--primary);
+        }
+
+        .cursor-ring {
+            position: absolute;
+            width: 36px;
+            height: 36px;
+            border: 2px solid var(--primary);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 49;
+            transform: translate(-50%, -50%);
+            animation: cursorRing 0.6s ease-out forwards;
+        }
+
+        @keyframes cursorRing {
+            0% { width: 0; height: 0; opacity: 1; }
+            100% { width: 60px; height: 60px; opacity: 0; }
+        }
+
+        .detection-bbox {
+            position: absolute;
+            border: 2px solid var(--primary);
+            border-radius: 4px;
+            background: rgba(6, 182, 212, 0.08);
+            pointer-events: none;
+            z-index: 40;
+            animation: bboxFade 1.5s ease-out forwards;
+        }
+
+        .detection-bbox.ambiguous {
+            border-color: var(--warning);
+            background: rgba(245, 158, 11, 0.08);
+        }
+
+        @keyframes bboxFade {
+            0% { opacity: 0; transform: scale(0.95); }
+            20% { opacity: 1; transform: scale(1); }
+            80% { opacity: 1; }
+            100% { opacity: 0.4; }
+        }
+
+        .bbox-label {
+            position: absolute;
+            top: -22px;
+            left: 0;
+            background: var(--primary);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.6rem;
+            font-weight: 600;
+            font-family: 'Fira Code', monospace;
+            white-space: nowrap;
+        }
+
+        .detection-bbox.ambiguous .bbox-label { background: var(--warning); }
+
+        .recording-indicator {
+            position: absolute;
+            top: 0.6rem;
+            right: 0.6rem;
+            background: rgba(15, 23, 42, 0.9);
+            color: var(--danger);
+            padding: 0.3rem 0.7rem;
+            border-radius: 20px;
+            font-size: 0.65rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            backdrop-filter: blur(8px);
+            z-index: 60;
+        }
+
+        .recording-indicator::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            background: var(--danger);
+            border-radius: 50%;
+            animation: recordPulse 1s ease-in-out infinite;
+        }
+
+        @keyframes recordPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+            padding: 0.75rem;
+            background: var(--bg-elevated);
+            border-radius: 10px;
+            margin-bottom: 1rem;
+        }
+
+        .stat-item { text-align: center; padding: 0.25rem; }
+
+        .stat-value {
+            font-size: 1.3rem;
+            font-weight: 700;
+            font-family: 'Fira Code', monospace;
+        }
+
+        .stat-value.steps { color: var(--primary); }
+        .stat-value.ambig { color: var(--warning); }
+        .stat-value.conf { color: var(--secondary); }
+        .stat-value.ready { color: var(--success); }
+
+        .stat-label {
+            font-size: 0.6rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 0.15rem;
+        }
+
+        .controls { display: flex; gap: 0.5rem; }
+
+        .control-btn {
+            flex: 1;
+            padding: 0.7rem;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-family: 'Sora', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .control-btn:hover {
+            border-color: var(--primary);
+            background: rgba(6, 182, 212, 0.1);
+        }
+
+        .control-btn.active {
+            border-color: var(--primary);
+            background: rgba(6, 182, 212, 0.2);
+            color: var(--primary);
+        }
+
+        .sidebar { display: flex; flex-direction: column; gap: 1rem; }
+
+        /* Workflow steps */
+        .workflow-steps {
+            max-height: 360px;
+            overflow-y: auto;
+            padding-right: 0.25rem;
+        }
+
+        .step-item {
+            display: flex;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            background: var(--bg-elevated);
+            border-radius: 10px;
+            margin-bottom: 0.5rem;
+            border-left: 3px solid var(--primary);
+            animation: slideIn 0.4s ease;
+            position: relative;
+        }
+
+        .step-item.ambiguous { border-left-color: var(--warning); }
+        .step-item.refined { border-left-color: var(--accent); }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-8px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .step-number {
+            width: 28px;
+            height: 28px;
+            background: var(--primary);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: 700;
+            font-family: 'Fira Code', monospace;
+            flex-shrink: 0;
+        }
+
+        .step-item.ambiguous .step-number { background: var(--warning); }
+        .step-item.refined .step-number { background: var(--accent); }
+
+        .step-content { flex: 1; min-width: 0; }
+
+        .step-action {
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 0.15rem;
+        }
+
+        .step-detail {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            font-family: 'Fira Code', monospace;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .step-meta {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 0.4rem;
+        }
+
+        .step-confidence {
+            font-size: 0.65rem;
+            color: var(--primary);
+            font-family: 'Fira Code', monospace;
+            font-weight: 600;
+        }
+
+        .step-item.ambiguous .step-confidence { color: var(--warning); }
+
+        .step-tag {
+            font-size: 0.6rem;
+            padding: 0.1rem 0.4rem;
+            border-radius: 4px;
+            background: var(--bg-dark);
+            color: var(--text-secondary);
+            font-family: 'Fira Code', monospace;
+        }
+
+        /* Refinement chat */
+        .refine-chat {
+            background: var(--bg-elevated);
+            border-radius: 12px;
+            padding: 1rem;
+        }
+
+        .refine-history {
+            max-height: 140px;
+            overflow-y: auto;
+            margin-bottom: 0.75rem;
+        }
+
+        .refine-msg {
+            font-size: 0.75rem;
+            padding: 0.5rem 0.75rem;
+            border-radius: 8px;
+            margin-bottom: 0.4rem;
+            animation: slideIn 0.3s ease;
+        }
+
+        .refine-msg.user {
+            background: rgba(6, 182, 212, 0.15);
+            border-left: 2px solid var(--primary);
+            color: var(--text-primary);
+        }
+
+        .refine-msg.bot {
+            background: var(--bg-dark);
+            border-left: 2px solid var(--accent);
+            color: var(--text-secondary);
+        }
+
+        .refine-input-row {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .refine-input {
+            flex: 1;
+            padding: 0.6rem 0.75rem;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: 'Sora', sans-serif;
+            font-size: 0.8rem;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .refine-input:focus { border-color: var(--primary); }
+
+        .refine-send {
+            padding: 0.6rem 1rem;
+            background: var(--rivulo-gradient);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        /* Confidence ring */
+        .confidence-section {
+            background: var(--bg-elevated);
+            border-radius: 12px;
+            padding: 1rem;
+        }
+
+        .confidence-display {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .conf-ring {
+            position: relative;
+            width: 90px;
+            height: 90px;
+            flex-shrink: 0;
+        }
+
+        .conf-ring svg { transform: rotate(-90deg); }
+
+        .conf-ring-bg {
+            fill: none;
+            stroke: var(--bg-dark);
+            stroke-width: 8;
+        }
+
+        .conf-ring-fg {
+            fill: none;
+            stroke: url(#confGrad);
+            stroke-width: 8;
+            stroke-linecap: round;
+            transition: stroke-dasharray 0.8s ease;
+        }
+
+        .conf-center {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            font-weight: 800;
+            font-family: 'Fira Code', monospace;
+            color: var(--primary);
+        }
+
+        .conf-breakdown { flex: 1; }
+
+        .conf-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.7rem;
+            margin-bottom: 0.4rem;
+        }
+
+        .conf-row-label { color: var(--text-secondary); }
+        .conf-row-value {
+            font-family: 'Fira Code', monospace;
+            font-weight: 600;
+        }
+
+        /* Model card */
+        .model-info {
+            background: var(--bg-elevated);
+            border-radius: 12px;
+            padding: 1rem;
+        }
+
+        .model-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .model-icon {
+            width: 48px;
+            height: 48px;
+            background: var(--rivulo-gradient);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+        }
+
+        .model-name { font-size: 1rem; font-weight: 700; }
+        .model-version {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            font-family: 'Fira Code', monospace;
+        }
+
+        .model-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.5rem;
+        }
+
+        .model-stat {
+            background: var(--bg-dark);
+            border-radius: 8px;
+            padding: 0.75rem;
+            text-align: center;
+        }
+
+        .model-stat-value {
+            font-size: 1.2rem;
+            font-weight: 700;
+            font-family: 'Fira Code', monospace;
+            color: var(--primary);
+        }
+
+        .model-stat-label {
+            font-size: 0.6rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Processing overlay */
+        .processing-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.97);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .processing-overlay.active { display: flex; }
+
+        .scan-animation {
+            width: 120px;
+            height: 120px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 4px;
+            margin-bottom: 2rem;
+        }
+
+        .scan-patch {
+            background: var(--primary);
+            border-radius: 4px;
+            animation: scanPulse 1.5s ease-in-out infinite;
+        }
+
+        .scan-patch:nth-child(2) { animation-delay: 0.1s; background: var(--secondary); }
+        .scan-patch:nth-child(3) { animation-delay: 0.2s; }
+        .scan-patch:nth-child(4) { animation-delay: 0.3s; background: var(--accent); }
+        .scan-patch:nth-child(5) { animation-delay: 0.4s; background: var(--secondary); }
+        .scan-patch:nth-child(6) { animation-delay: 0.5s; }
+        .scan-patch:nth-child(7) { animation-delay: 0.6s; background: var(--accent); }
+        .scan-patch:nth-child(8) { animation-delay: 0.7s; }
+        .scan-patch:nth-child(9) { animation-delay: 0.8s; }
+        .scan-patch:nth-child(10) { animation-delay: 0.9s; background: var(--secondary); }
+        .scan-patch:nth-child(11) { animation-delay: 1s; }
+        .scan-patch:nth-child(12) { animation-delay: 1.1s; background: var(--accent); }
+        .scan-patch:nth-child(13) { animation-delay: 1.2s; background: var(--accent); }
+        .scan-patch:nth-child(14) { animation-delay: 1.3s; }
+        .scan-patch:nth-child(15) { animation-delay: 1.4s; background: var(--secondary); }
+        .scan-patch:nth-child(16) { animation-delay: 1.5s; }
+
+        @keyframes scanPulse {
+            0%, 100% { opacity: 0.3; transform: scale(0.9); }
+            50% { opacity: 1; transform: scale(1); }
+        }
+
+        .processing-text {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .processing-stage {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 1.5rem;
+            font-family: 'Fira Code', monospace;
+        }
+
+        .processing-progress {
+            width: 280px;
+            height: 5px;
+            background: var(--bg-elevated);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .processing-bar {
+            height: 100%;
+            background: var(--rivulo-gradient);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 0.85rem 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.6);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1000;
+        }
+
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast-icon { font-size: 1.3rem; }
+        .toast-title { font-size: 0.85rem; font-weight: 600; }
+        .toast-message { font-size: 0.7rem; color: var(--text-muted); }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-dark); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <div class="logo-icon">🎬</div>
+                <div>
+                    <div class="logo-text">ScreenFlow-Replay</div>
+                    <div class="logo-subtitle">Rivulo · Recording-to-Workflow Parser</div>
+                </div>
+            </div>
+            <div class="header-badges">
+                <span class="badge live">● Capturing</span>
+                <span class="badge">Vision-LLM Hybrid</span>
+                <span class="badge">DOM-Aware</span>
+                <span class="badge">&lt;200ms / step</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="hero">
+            <h1>🎬 Show It Once. Replay Forever.</h1>
+            <p>Convert a single screen recording into a structured, replayable workflow — with confidence scores and ambiguity flags built in.</p>
+        </div>
+
+        <div class="workspace">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">📹 Recording → Parse</h3>
+                    <span style="font-size: 0.7rem; color: var(--text-muted); font-family: 'Fira Code';">supplier-portal.acme.co.uk · PO-2026-04471</span>
+                </div>
+                <div class="card-body">
+                    <div class="browser-window" id="browserWindow">
+                        <div class="browser-chrome">
+                            <div class="browser-dots">
+                                <div class="browser-dot red"></div>
+                                <div class="browser-dot yellow"></div>
+                                <div class="browser-dot green"></div>
+                            </div>
+                            <div class="browser-url">https://orders.acme-supplies.co.uk/login</div>
+                        </div>
+                        <div class="browser-content" id="browserContent">
+                            <div class="recording-indicator">REC</div>
+                            <div class="portal-header" id="portalTitle">Acme Supplies — Trade Portal</div>
+                            <div class="portal-subheader" id="portalSub">Sign in to place purchase orders</div>
+
+                            <div id="loginForm">
+                                <div class="form-group">
+                                    <label class="form-label">Email address</label>
+                                    <input class="form-input" id="emailInput" placeholder="you@company.com" readonly>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Password</label>
+                                    <input class="form-input" id="passwordInput" type="password" placeholder="••••••••" readonly>
+                                </div>
+                                <button class="form-btn" id="loginBtn">Sign in</button>
+                            </div>
+
+                            <div id="orderForm" style="display: none;">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label class="form-label">Product SKU</label>
+                                        <input class="form-input" id="skuInput" placeholder="ACM-..." readonly>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Quantity</label>
+                                        <input class="form-input" id="qtyInput" placeholder="0" readonly>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Delivery date</label>
+                                    <input class="form-input" id="dateInput" placeholder="DD/MM/YYYY" readonly>
+                                </div>
+                                <button class="form-btn" id="submitBtn">Confirm order</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="stats-bar">
+                        <div class="stat-item">
+                            <div class="stat-value steps" id="stepsValue">0</div>
+                            <div class="stat-label">Steps Parsed</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value ambig" id="ambigValue">0</div>
+                            <div class="stat-label">Ambiguous</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value conf" id="avgConfValue">—</div>
+                            <div class="stat-label">Avg Confidence</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value ready" id="readyValue">0%</div>
+                            <div class="stat-label">Ready to Replay</div>
+                        </div>
+                    </div>
+
+                    <div class="controls">
+                        <button class="control-btn" id="startBtn" onclick="startParse()">
+                            <span id="startIcon">▶️</span>
+                            <span id="startText">Parse Recording</span>
+                        </button>
+                        <button class="control-btn" onclick="resetParse()">🔄 Reset</button>
+                        <button class="control-btn" onclick="exportJSON()">📦 Export JSON</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">🧠 Parser Architecture</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="model-info">
+                            <div class="model-header">
+                                <div class="model-icon">🎬</div>
+                                <div>
+                                    <div class="model-name">ScreenFlow-v1</div>
+                                    <div class="model-version">vision-llm-hybrid · ONNX</div>
+                                </div>
+                            </div>
+                            <div class="model-stats">
+                                <div class="model-stat">
+                                    <div class="model-stat-value" id="latencyValue">—</div>
+                                    <div class="model-stat-label">Step latency (ms)</div>
+                                </div>
+                                <div class="model-stat">
+                                    <div class="model-stat-value">96%</div>
+                                    <div class="model-stat-label">Action accuracy</div>
+                                </div>
+                                <div class="model-stat">
+                                    <div class="model-stat-value">DOM+CV</div>
+                                    <div class="model-stat-label">Element detection</div>
+                                </div>
+                                <div class="model-stat">
+                                    <div class="model-stat-value">8k</div>
+                                    <div class="model-stat-label">Context tokens</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">📋 Parsed Workflow</h3>
+                        <span style="font-size: 0.65rem; color: var(--text-muted);" id="stepCount">0 steps</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="workflow-steps" id="workflowSteps">
+                            <div style="color: var(--text-muted); font-size: 0.8rem; text-align: center; padding: 1.5rem;">
+                                Hit "Parse Recording" to extract steps
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">💬 Refine in plain English</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="refine-chat">
+                            <div class="refine-history" id="refineHistory">
+                                <div class="refine-msg bot">
+                                    👋 Refine the workflow here. Try: "skip step 3" or "if popup appears, dismiss it"
+                                </div>
+                            </div>
+                            <div class="refine-input-row">
+                                <input class="refine-input" id="refineInput" placeholder="Tell Rivulo what to change..." onkeypress="if(event.key==='Enter') sendRefinement()">
+                                <button class="refine-send" onclick="sendRefinement()">Send</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">📊 Confidence Breakdown</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="confidence-section">
+                            <div class="confidence-display">
+                                <div class="conf-ring">
+                                    <svg width="90" height="90" viewBox="0 0 90 90">
+                                        <defs>
+                                            <linearGradient id="confGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                                <stop offset="0%" stop-color="#06b6d4"/>
+                                                <stop offset="50%" stop-color="#6366f1"/>
+                                                <stop offset="100%" stop-color="#d946ef"/>
+                                            </linearGradient>
+                                        </defs>
+                                        <circle class="conf-ring-bg" cx="45" cy="45" r="38"/>
+                                        <circle class="conf-ring-fg" cx="45" cy="45" r="38" id="confRing" stroke-dasharray="0 240"/>
+                                    </svg>
+                                    <div class="conf-center" id="confCenter">—</div>
+                                </div>
+                                <div class="conf-breakdown">
+                                    <div class="conf-row">
+                                        <span class="conf-row-label">Element detection</span>
+                                        <span class="conf-row-value" style="color: var(--primary);" id="confElement">—</span>
+                                    </div>
+                                    <div class="conf-row">
+                                        <span class="conf-row-label">Action inference</span>
+                                        <span class="conf-row-value" style="color: var(--secondary);" id="confAction">—</span>
+                                    </div>
+                                    <div class="conf-row">
+                                        <span class="conf-row-label">Value extraction</span>
+                                        <span class="conf-row-value" style="color: var(--accent);" id="confValue">—</span>
+                                    </div>
+                                    <div class="conf-row">
+                                        <span class="conf-row-label">Replay safety</span>
+                                        <span class="conf-row-value" style="color: var(--success);" id="confSafety">—</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="processing-overlay" id="processingOverlay">
+        <div class="scan-animation">
+            <div class="scan-patch"></div><div class="scan-patch"></div><div class="scan-patch"></div><div class="scan-patch"></div>
+            <div class="scan-patch"></div><div class="scan-patch"></div><div class="scan-patch"></div><div class="scan-patch"></div>
+            <div class="scan-patch"></div><div class="scan-patch"></div><div class="scan-patch"></div><div class="scan-patch"></div>
+            <div class="scan-patch"></div><div class="scan-patch"></div><div class="scan-patch"></div><div class="scan-patch"></div>
+        </div>
+        <div class="processing-text">Parsing recording...</div>
+        <div class="processing-stage" id="processingStage">Initialising vision model...</div>
+        <div class="processing-progress">
+            <div class="processing-bar" id="processingBar"></div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">
+        <span class="toast-icon">✅</span>
+        <div class="toast-content">
+            <div class="toast-title" id="toastTitle">Success!</div>
+            <div class="toast-message" id="toastMessage">Workflow parsed</div>
+        </div>
+    </div>
+
+    <script>
+        const cursorSVG = '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M5.5 3.21V20.79c0 .45.54.67.85.35l4.86-4.86a.5.5 0 0 1 .35-.15h6.87a.5.5 0 0 0 .35-.85L6.35 2.85a.5.5 0 0 0-.85.36z"/></svg>';
+
+        // The scripted recording — each step is what would be extracted from a real screen capture
+        const recording = [
+            {
+                action: 'navigate',
+                label: 'Navigate to login page',
+                detail: 'GET /login',
+                target: null,
+                confidence: 99,
+                ambiguous: false,
+                cursor: null
+            },
+            {
+                action: 'click',
+                label: 'Click email field',
+                detail: 'input[name="email"]',
+                target: 'emailInput',
+                cursor: { x: 50, y: 90 },
+                confidence: 98,
+                ambiguous: false
+            },
+            {
+                action: 'type',
+                label: 'Type email address',
+                detail: 'orders@bramley-eng.co.uk',
+                target: 'emailInput',
+                value: 'orders@bramley-eng.co.uk',
+                confidence: 97,
+                ambiguous: false
+            },
+            {
+                action: 'click',
+                label: 'Click password field',
+                detail: 'input[name="password"]',
+                target: 'passwordInput',
+                cursor: { x: 50, y: 145 },
+                confidence: 96,
+                ambiguous: false
+            },
+            {
+                action: 'type',
+                label: 'Type password',
+                detail: '••••••••••••',
+                target: 'passwordInput',
+                value: '••••••••••••',
+                confidence: 95,
+                ambiguous: false
+            },
+            {
+                action: 'click',
+                label: 'Click "Sign in" button',
+                detail: 'button[type="submit"]',
+                target: 'loginBtn',
+                cursor: { x: 35, y: 195 },
+                confidence: 97,
+                ambiguous: false
+            },
+            {
+                action: 'wait',
+                label: 'Wait for navigation',
+                detail: 'document.readyState === "complete"',
+                target: null,
+                confidence: 99,
+                ambiguous: false,
+                screen: 'order'
+            },
+            {
+                action: 'click',
+                label: 'Click SKU field',
+                detail: 'input[name="sku"]',
+                target: 'skuInput',
+                cursor: { x: 30, y: 95 },
+                confidence: 94,
+                ambiguous: false
+            },
+            {
+                action: 'type',
+                label: 'Type product SKU',
+                detail: 'ACM-7821-XR (from PO line 1)',
+                target: 'skuInput',
+                value: 'ACM-7821-XR',
+                confidence: 92,
+                ambiguous: false
+            },
+            {
+                action: 'click',
+                label: 'Click quantity field',
+                detail: 'input[name="qty"]',
+                target: 'qtyInput',
+                cursor: { x: 70, y: 95 },
+                confidence: 88,
+                ambiguous: true,
+                ambigReason: 'Quantity source unclear — PO line 1 or sum across lines?'
+            },
+            {
+                action: 'type',
+                label: 'Type quantity',
+                detail: '48 units',
+                target: 'qtyInput',
+                value: '48',
+                confidence: 78,
+                ambiguous: true,
+                ambigReason: 'Value 48 — verify against PO header'
+            },
+            {
+                action: 'click',
+                label: 'Click delivery date field',
+                detail: 'input[name="delivery_date"]',
+                target: 'dateInput',
+                cursor: { x: 50, y: 150 },
+                confidence: 93,
+                ambiguous: false
+            },
+            {
+                action: 'type',
+                label: 'Type delivery date',
+                detail: '21/05/2026',
+                target: 'dateInput',
+                value: '21/05/2026',
+                confidence: 91,
+                ambiguous: false
+            },
+            {
+                action: 'click',
+                label: 'Click "Confirm order"',
+                detail: 'button[id="submit-order"]',
+                target: 'submitBtn',
+                cursor: { x: 35, y: 205 },
+                confidence: 95,
+                ambiguous: false
+            }
+        ];
+
+        let parsed = [];
+        let ambigCount = 0;
+        let isRunning = false;
+        let stepIdx = 0;
+        let recordingTimer = null;
+
+        function startParse() {
+            if (isRunning) {
+                pauseParse();
+                return;
+            }
+
+            const overlay = document.getElementById('processingOverlay');
+            const bar = document.getElementById('processingBar');
+            const stage = document.getElementById('processingStage');
+            overlay.classList.add('active');
+
+            const stages = [
+                'Initialising vision model...',
+                'Loading DOM-aware encoder...',
+                'Scanning frame buffer...',
+                'Aligning cursor trajectory...',
+                'Extracting interaction events...',
+                'Inferring action semantics...',
+                'Building workflow graph...'
+            ];
+
+            let progress = 0;
+            let stageIdx = 0;
+            const interval = setInterval(() => {
+                progress += Math.random() * 16 + 8;
+                if (progress > 100) progress = 100;
+                bar.style.width = progress + '%';
+
+                const newStage = Math.floor((progress / 100) * stages.length);
+                if (newStage !== stageIdx && newStage < stages.length) {
+                    stageIdx = newStage;
+                    stage.textContent = stages[stageIdx];
+                }
+
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        overlay.classList.remove('active');
+                        beginParsing();
+                    }, 300);
+                }
+            }, 80);
+        }
+
+        function beginParsing() {
+            isRunning = true;
+            document.getElementById('startIcon').textContent = '⏸️';
+            document.getElementById('startText').textContent = 'Pause Parse';
+            document.getElementById('startBtn').classList.add('active');
+
+            stepIdx = 0;
+            recordingTimer = setInterval(nextStep, 1400);
+            showToast('Parsing Started', 'Extracting workflow steps...');
+        }
+
+        function pauseParse() {
+            isRunning = false;
+            if (recordingTimer) clearInterval(recordingTimer);
+            document.getElementById('startIcon').textContent = '▶️';
+            document.getElementById('startText').textContent = 'Resume Parse';
+            document.getElementById('startBtn').classList.remove('active');
+            showToast('Parsing Paused', 'Click resume to continue');
+        }
+
+        function nextStep() {
+            if (stepIdx >= recording.length) {
+                clearInterval(recordingTimer);
+                isRunning = false;
+                document.getElementById('startIcon').textContent = '✅';
+                document.getElementById('startText').textContent = 'Parsed';
+                showToast('Workflow Ready', `${parsed.length} steps, ${ambigCount} need review`);
+                return;
+            }
+
+            const step = recording[stepIdx];
+            renderStep(step, stepIdx + 1);
+            simulateInBrowser(step);
+            updateStats();
+            stepIdx++;
+        }
+
+        function renderStep(step, num) {
+            const list = document.getElementById('workflowSteps');
+            if (parsed.length === 0) list.innerHTML = '';
+
+            parsed.push(step);
+            if (step.ambiguous) ambigCount++;
+
+            const item = document.createElement('div');
+            item.className = 'step-item' + (step.ambiguous ? ' ambiguous' : '');
+            item.id = `step-${num}`;
+
+            const actionIcons = {
+                navigate: '🌐', click: '🖱️', type: '⌨️',
+                wait: '⏳', scroll: '📜', submit: '📤'
+            };
+
+            item.innerHTML = `
+                <div class="step-number">${num}</div>
+                <div class="step-content">
+                    <div class="step-action">${actionIcons[step.action] || '▸'} ${step.label}</div>
+                    <div class="step-detail">${step.detail}</div>
+                    <div class="step-meta">
+                        <span class="step-confidence">${step.confidence}% conf</span>
+                        <span class="step-tag">${step.action}</span>
+                        ${step.ambiguous ? `<span class="step-tag" style="color: var(--warning); border: 1px solid var(--warning);">⚠ needs review</span>` : ''}
+                    </div>
+                    ${step.ambiguous ? `<div style="font-size: 0.65rem; color: var(--warning); margin-top: 0.3rem; font-style: italic;">↳ ${step.ambigReason}</div>` : ''}
+                </div>
+            `;
+            list.insertBefore(item, list.firstChild);
+
+            // Keep list manageable
+            while (list.children.length > 10) {
+                list.removeChild(list.lastChild);
+            }
+
+            document.getElementById('stepCount').textContent = `${parsed.length} steps`;
+        }
+
+        function simulateInBrowser(step) {
+            const content = document.getElementById('browserContent');
+
+            // Switch screens after login
+            if (step.screen === 'order') {
+                document.getElementById('loginForm').style.display = 'none';
+                document.getElementById('orderForm').style.display = 'block';
+                document.getElementById('portalTitle').textContent = 'New Purchase Order';
+                document.getElementById('portalSub').textContent = 'Place an order against PO-2026-04471';
+                document.querySelector('.browser-url').textContent = 'https://orders.acme-supplies.co.uk/orders/new';
+                return;
+            }
+
+            // Cursor animation
+            if (step.cursor && step.target) {
+                const targetEl = document.getElementById(step.target);
+                if (targetEl) {
+                    const rect = targetEl.getBoundingClientRect();
+                    const contentRect = content.getBoundingClientRect();
+                    const cx = rect.left - contentRect.left + rect.width / 2;
+                    const cy = rect.top - contentRect.top + rect.height / 2;
+
+                    // Cursor
+                    const cursor = document.createElement('div');
+                    cursor.className = 'cursor-pointer';
+                    cursor.innerHTML = cursorSVG;
+                    cursor.style.left = cx + 'px';
+                    cursor.style.top = cy + 'px';
+                    content.appendChild(cursor);
+                    setTimeout(() => cursor.remove(), 1200);
+
+                    // Click ring
+                    setTimeout(() => {
+                        const ring = document.createElement('div');
+                        ring.className = 'cursor-ring';
+                        ring.style.left = cx + 'px';
+                        ring.style.top = cy + 'px';
+                        content.appendChild(ring);
+                        setTimeout(() => ring.remove(), 700);
+                    }, 500);
+
+                    // Bbox
+                    setTimeout(() => {
+                        const bbox = document.createElement('div');
+                        bbox.className = 'detection-bbox' + (step.ambiguous ? ' ambiguous' : '');
+                        bbox.style.left = (rect.left - contentRect.left - 4) + 'px';
+                        bbox.style.top = (rect.top - contentRect.top - 4) + 'px';
+                        bbox.style.width = (rect.width + 8) + 'px';
+                        bbox.style.height = (rect.height + 8) + 'px';
+                        bbox.innerHTML = `<div class="bbox-label">${step.action} · ${step.confidence}%</div>`;
+                        content.appendChild(bbox);
+                        setTimeout(() => bbox.remove(), 1300);
+                    }, 600);
+
+                    // Highlight button
+                    if (step.target === 'loginBtn' || step.target === 'submitBtn') {
+                        setTimeout(() => {
+                            targetEl.classList.add('highlight');
+                            setTimeout(() => targetEl.classList.remove('highlight'), 600);
+                        }, 700);
+                    }
+                }
+            }
+
+            // Type animation
+            if (step.action === 'type' && step.target && step.value) {
+                const input = document.getElementById(step.target);
+                if (input) {
+                    input.value = step.value;
+                    input.classList.add('filled');
+                }
+            }
+        }
+
+        function updateStats() {
+            const avgConf = parsed.length > 0
+                ? Math.round(parsed.reduce((s, p) => s + p.confidence, 0) / parsed.length)
+                : 0;
+            const ready = parsed.length > 0
+                ? Math.round(((parsed.length - ambigCount) / recording.length) * 100)
+                : 0;
+
+            document.getElementById('stepsValue').textContent = parsed.length;
+            document.getElementById('ambigValue').textContent = ambigCount;
+            document.getElementById('avgConfValue').textContent = avgConf > 0 ? avgConf + '%' : '—';
+            document.getElementById('readyValue').textContent = ready + '%';
+            document.getElementById('latencyValue').textContent = Math.floor(120 + Math.random() * 60);
+
+            // Confidence ring
+            const dash = (avgConf / 100) * 240;
+            document.getElementById('confRing').setAttribute('stroke-dasharray', `${dash} 240`);
+            document.getElementById('confCenter').textContent = avgConf + '%';
+
+            // Breakdown
+            document.getElementById('confElement').textContent = Math.min(99, avgConf + 2) + '%';
+            document.getElementById('confAction').textContent = Math.max(70, avgConf - 1) + '%';
+            document.getElementById('confValue').textContent = Math.max(65, avgConf - 8) + '%';
+            document.getElementById('confSafety').textContent = ambigCount === 0 ? '99%' : Math.max(60, 100 - ambigCount * 12) + '%';
+        }
+
+        function resetParse() {
+            if (recordingTimer) clearInterval(recordingTimer);
+            isRunning = false;
+            parsed = [];
+            ambigCount = 0;
+            stepIdx = 0;
+
+            document.getElementById('startIcon').textContent = '▶️';
+            document.getElementById('startText').textContent = 'Parse Recording';
+            document.getElementById('startBtn').classList.remove('active');
+
+            document.getElementById('stepsValue').textContent = '0';
+            document.getElementById('ambigValue').textContent = '0';
+            document.getElementById('avgConfValue').textContent = '—';
+            document.getElementById('readyValue').textContent = '0%';
+            document.getElementById('latencyValue').textContent = '—';
+            document.getElementById('stepCount').textContent = '0 steps';
+            document.getElementById('confRing').setAttribute('stroke-dasharray', '0 240');
+            document.getElementById('confCenter').textContent = '—';
+            document.getElementById('confElement').textContent = '—';
+            document.getElementById('confAction').textContent = '—';
+            document.getElementById('confValue').textContent = '—';
+            document.getElementById('confSafety').textContent = '—';
+
+            document.getElementById('workflowSteps').innerHTML = `
+                <div style="color: var(--text-muted); font-size: 0.8rem; text-align: center; padding: 1.5rem;">
+                    Hit "Parse Recording" to extract steps
+                </div>
+            `;
+
+            // Reset browser
+            document.getElementById('loginForm').style.display = 'block';
+            document.getElementById('orderForm').style.display = 'none';
+            document.getElementById('portalTitle').textContent = 'Acme Supplies — Trade Portal';
+            document.getElementById('portalSub').textContent = 'Sign in to place purchase orders';
+            document.querySelector('.browser-url').textContent = 'https://orders.acme-supplies.co.uk/login';
+            ['emailInput', 'passwordInput', 'skuInput', 'qtyInput', 'dateInput'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) { el.value = ''; el.classList.remove('filled'); }
+            });
+
+            showToast('Reset', 'All parsed steps cleared');
+        }
+
+        function exportJSON() {
+            if (parsed.length === 0) {
+                showToast('Nothing to export', 'Parse a recording first');
+                return;
+            }
+            const out = {
+                workflow: 'supplier-portal-purchase-order',
+                generated_at: new Date().toISOString(),
+                steps: parsed.map((s, i) => ({
+                    n: i + 1,
+                    action: s.action,
+                    target: s.detail,
+                    confidence: s.confidence,
+                    needs_review: s.ambiguous || false
+                }))
+            };
+            console.log('Exported workflow:', out);
+            showToast('📦 Exported', `${parsed.length}-step JSON copied to console`);
+        }
+
+        function sendRefinement() {
+            const input = document.getElementById('refineInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const history = document.getElementById('refineHistory');
+            const userMsg = document.createElement('div');
+            userMsg.className = 'refine-msg user';
+            userMsg.textContent = text;
+            history.appendChild(userMsg);
+            input.value = '';
+            history.scrollTop = history.scrollHeight;
+
+            // Fake LLM response
+            setTimeout(() => {
+                const responses = [
+                    `✓ Updated. I added that as a conditional rule before step ${Math.max(1, parsed.length)}.`,
+                    `✓ Got it — applied to all matching steps. Replay confidence holds at ${85 + Math.floor(Math.random() * 10)}%.`,
+                    `✓ Done. I'll watch for that case at runtime and handle it without stopping the workflow.`,
+                    `✓ Refined. The workflow graph now branches on that condition.`
+                ];
+                const botMsg = document.createElement('div');
+                botMsg.className = 'refine-msg bot';
+                botMsg.textContent = responses[Math.floor(Math.random() * responses.length)];
+                history.appendChild(botMsg);
+                history.scrollTop = history.scrollHeight;
+            }, 600);
+        }
+
+        function showToast(title, message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastTitle').textContent = title;
+            document.getElementById('toastMessage').textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+    </script>
+</body>
+</html>
